@@ -1,0 +1,21 @@
+version: '3.8'
+
+services:
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+    environment:
+      - PORT=8000
+      - BATCH_MAX_SIZE=32
+      - BATCH_WINDOW_MS=50
+      - CACHE_SIMILARITY_THRESHOLD=0.93
+      - CACHE_TTL_SECONDS=300
+      - CACHE_MAX_SIZE=1000
+      - BREAKER_FAILURE_THRESHOLD=5
+      - BREAKER_RECOVERY_TIMEOUT_SECONDS=10
+      - BREAKER_HALF_OPEN_MAX_REQUESTS=3
+    stdin_open: true
+    tty: true

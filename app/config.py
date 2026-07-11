@@ -1,0 +1,13 @@
+import os
+
+# Config variables parsed with fallback defaults
+BATCH_MAX_SIZE = int(os.getenv("BATCH_MAX_SIZE", "32"))
+BATCH_WINDOW_MS = float(os.getenv("BATCH_WINDOW_MS", "50.0"))
+
+CACHE_SIMILARITY_THRESHOLD = float(os.getenv("CACHE_SIMILARITY_THRESHOLD", "0.93"))
+CACHE_TTL_SECONDS = int(os.getenv("CACHE_TTL_SECONDS", "300"))
+CACHE_MAX_SIZE = int(os.getenv("CACHE_MAX_SIZE", "1000"))
+
+BREAKER_FAILURE_THRESHOLD = int(os.getenv("BREAKER_FAILURE_THRESHOLD", "5"))
+BREAKER_RECOVERY_TIMEOUT_SECONDS = float(os.getenv("BREAKER_RECOVERY_TIMEOUT_SECONDS", "10.0"))
+BREAKER_HALF_OPEN_MAX_REQUESTS = int(os.getenv("BREAKER_HALF_OPEN_MAX_REQUESTS", "3"))
