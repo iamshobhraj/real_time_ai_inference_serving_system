@@ -37,6 +37,14 @@
 - Features consecutive failure threshold tracking to trip from `CLOSED` to `OPEN`, a recovery cooldown timer to transition to `HALF_OPEN`, and request volume throttling in `HALF_OPEN` to verify target recovery.
 - Wrote unit tests in `tests/test_breaker.py` testing consecutive tripping, timeout transitions, and recovery trials.
 
+## Step 6: Integration & Request Flow Wiring
+- Integrated all individual components (circuit breaker, semantic cache, dynamic batch manager) into `app/main.py` following the explicit request flow design.
+- Implemented `app/logging_config.py` defining a custom structured JSON log formatter.
+- Created HTTP middleware to generate unique `request_id` values (UUIDv4) and bind them to async task execution chains using `contextvars`.
+- Injected metadata context (`cache_hit`, `circuit_state`, `latency_sec`, `error`) into logging records to print unified JSON lines for all requests.
+- Validated routing flow, cache fallback, and circuit breaker transitions end-to-end in `tests/test_api.py`.
+
+
 
 
 

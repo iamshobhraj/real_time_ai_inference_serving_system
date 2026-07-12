@@ -10,15 +10,29 @@ class BatchManager:
         self.model_stub = model_stub
         self.max_batch_size = max_batch_size
         self.window_seconds = window_ms / 1000.0
-        self.queue: asyncio.Queue[Tuple[str, asyncio.Future]] = asyncio.Queue()
+        self._queue = None
+        self._queue_loop = None
         self.worker_task = None
         self.running = False
 
+    @property
+    def queue(self) -> asyncio.Queue:
+        loop = asyncio.get_running_loop()
+        if self._queue is None or self._queue_loop != loop:
+            self._queue = asyncio.Queue()
+            self._queue_loop = loop
+        return self._queue
+
+
     def start(self):
         """Starts the background batching worker."""
+        if self.running:
+            logger.info("BatchManager background worker already running. Skipping start.")
+            return
         self.running = True
         self.worker_task = asyncio.create_task(self._batch_worker())
         logger.info("BatchManager background worker started")
+
 
     async def stop(self):
         """Stops the background batching worker and cancels pending tasks."""

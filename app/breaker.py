@@ -30,7 +30,17 @@ class CircuitBreaker:
         self.half_open_successful_requests = 0
         
         # Lock to ensure state transitions are atomic
-        self.lock = asyncio.Lock()
+        self._lock = None
+        self._lock_loop = None
+
+    @property
+    def lock(self) -> asyncio.Lock:
+        loop = asyncio.get_running_loop()
+        if self._lock is None or self._lock_loop != loop:
+            self._lock = asyncio.Lock()
+            self._lock_loop = loop
+        return self._lock
+
 
     async def allow_request(self) -> bool:
         """Checks whether the request is permitted to proceed to the model."""
