@@ -15,3 +15,9 @@
 ## Step 2: Model Stub
 - Implemented `ModelStub` with batch latency simulation (\(80ms + 5ms \times \text{batch\_size}\)) and an toggleable boolean flag (`force_failure`) for deterministic testing of the circuit breaker.
 
+## Step 3: Dynamic Batching
+- Implemented `BatchManager` using an async queue (`asyncio.Queue`) and `asyncio.Future` for request-response synchronization.
+- Designed a non-blocking execution model: when a batch triggers, it fires a background processing task, freeing the queue worker to immediately start accumulating the next batch (the "dual buffer" concurrent batching requirement).
+- Wrote unit tests in `tests/test_batcher.py` and validated timeout-based triggers, size-based triggers, error propagation, and mid-flight concurrent queueing.
+
+
