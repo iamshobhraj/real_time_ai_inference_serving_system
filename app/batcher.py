@@ -86,12 +86,29 @@ class BatchManager:
 
     async def _process_batch(self, batch: List[Tuple[str, asyncio.Future]]):
         """Dispatches batch to model and sets results on individual futures."""
+        import time
         prompts = [item[0] for item in batch]
         futures = [item[1] for item in batch]
         
+        # Track batch size metric
+        try:
+            from app.metrics import BATCH_SIZE_DISTRIBUTION
+            BATCH_SIZE_DISTRIBUTION.observe(len(prompts))
+        except Exception:
+            pass
+            
+        start_time = time.time()
         try:
             logger.info(f"Processing batch of size {len(prompts)}")
             responses = await self.model_stub.predict_batch(prompts)
+            
+            # Track model execution latency metric
+            try:
+                from app.metrics import MODEL_LATENCY_SECONDS
+                MODEL_LATENCY_SECONDS.observe(time.time() - start_time)
+            except Exception:
+                pass
+                
             for response, future in zip(responses, futures):
                 if not future.done():
                     future.set_result(response)
@@ -100,3 +117,4 @@ class BatchManager:
             for future in futures:
                 if not future.done():
                     future.set_exception(e)
+

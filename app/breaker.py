@@ -29,6 +29,13 @@ class CircuitBreaker:
         self.half_open_active_requests = 0
         self.half_open_successful_requests = 0
         
+        # Initialize circuit breaker state metric (0 = CLOSED)
+        try:
+            from app.metrics import CIRCUIT_BREAKER_STATE
+            CIRCUIT_BREAKER_STATE.set(0)
+        except Exception:
+            pass
+        
         # Lock to ensure state transitions are atomic
         self._lock = None
         self._lock_loop = None
@@ -101,3 +108,13 @@ class CircuitBreaker:
         logger.info(f"Circuit state transition: {self.state} -> {new_state}")
         self.state = new_state
         self.last_state_change = time.time()
+        
+        # Update Prometheus metrics
+        try:
+            from app.metrics import CIRCUIT_BREAKER_STATE, CIRCUIT_BREAKER_TRIPS_TOTAL
+            state_mapping = {State.CLOSED: 0, State.HALF_OPEN: 1, State.OPEN: 2}
+            CIRCUIT_BREAKER_STATE.set(state_mapping[new_state])
+            if new_state == State.OPEN:
+                CIRCUIT_BREAKER_TRIPS_TOTAL.inc()
+        except Exception:
+            pass

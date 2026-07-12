@@ -44,6 +44,19 @@
 - Injected metadata context (`cache_hit`, `circuit_state`, `latency_sec`, `error`) into logging records to print unified JSON lines for all requests.
 - Validated routing flow, cache fallback, and circuit breaker transitions end-to-end in `tests/test_api.py`.
 
+## Step 7: Observability Metrics
+- Configured a `/metrics` route using `prometheus_client` to expose metrics in the standard Prometheus exposition format.
+- Instruments tracked:
+  - `inference_requests_total` (Counter): Cumulative request count.
+  - `inference_latency_seconds` (Histogram): Request-level end-to-end latency.
+  - `model_latency_seconds` (Histogram): Model-level execution latency.
+  - `batch_size_distribution` (Histogram): Dynamic batch sizes grouped by bucket.
+  - `cache_hits_total` / `cache_misses_total` (Counters): Semantic cache ratio tracking.
+  - `circuit_breaker_state` (Gauge): Current state of the circuit (CLOSED=0, HALF_OPEN=1, OPEN=2).
+  - `circuit_breaker_trips_total` (Counter): Trip count.
+- Added test verification in `tests/test_api.py::test_metrics_endpoint` to confirm that metrics are populated correctly during operations.
+
+
 
 
 

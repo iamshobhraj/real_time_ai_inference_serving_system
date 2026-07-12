@@ -11,6 +11,13 @@ from app.batcher import BatchManager
 from app.cache import SemanticCache
 from app.breaker import CircuitBreaker
 from app.logging_config import setup_logging, request_id_var
+from app.metrics import (
+    INFERENCE_REQUESTS_TOTAL,
+    INFERENCE_LATENCY_SECONDS,
+    CACHE_HITS_TOTAL,
+    CACHE_MISSES_TOTAL
+)
+from prometheus_client import generate_latest, CONTENT_TYPE_LATEST
 
 # Initialize structured logging setup
 setup_logging()
@@ -67,6 +74,7 @@ class InferResponse(BaseModel):
 
 @app.post("/infer", response_model=InferResponse)
 async def infer(request: InferRequest):
+    INFERENCE_REQUESTS_TOTAL.inc()
     prompt = request.prompt
     start_time = time.time()
     
@@ -77,7 +85,10 @@ async def infer(request: InferRequest):
         # Circuit is OPEN: Try fallback cache lookup
         cached_res, similarity = await semantic_cache.get(prompt)
         latency = time.time() - start_time
+        INFERENCE_LATENCY_SECONDS.observe(latency)
+        
         if cached_res is not None:
+            CACHE_HITS_TOTAL.inc()
             logger.info(
                 "Serving from fallback cache (Circuit is OPEN)",
                 extra={
@@ -93,6 +104,7 @@ async def infer(request: InferRequest):
                 circuit_state="OPEN"
             )
         # Cache miss in OPEN state: Return degraded response
+        CACHE_MISSES_TOTAL.inc()
         logger.error(
             "Circuit is OPEN and cache miss occurred. Blocking request.",
             extra={
@@ -109,7 +121,9 @@ async def infer(request: InferRequest):
     # 2. Circuit is CLOSED or HALF_OPEN: Perform standard cache lookup
     cached_res, similarity = await semantic_cache.get(prompt)
     if cached_res is not None:
+        CACHE_HITS_TOTAL.inc()
         latency = time.time() - start_time
+        INFERENCE_LATENCY_SECONDS.observe(latency)
         logger.info(
             "Cache hit",
             extra={
@@ -126,6 +140,7 @@ async def infer(request: InferRequest):
         )
 
     # 3. Cache Miss: Dispatch request to BatchManager
+    CACHE_MISSES_TOTAL.inc()
     try:
         response = await batch_manager.add_request(prompt)
         
@@ -136,6 +151,7 @@ async def infer(request: InferRequest):
         await semantic_cache.set(prompt, response)
         
         latency = time.time() - start_time
+        INFERENCE_LATENCY_SECONDS.observe(latency)
         logger.info(
             "Inference request succeeded",
             extra={
@@ -154,6 +170,7 @@ async def infer(request: InferRequest):
         # Record failure to circuit breaker
         await circuit_breaker.record_failure()
         latency = time.time() - start_time
+        INFERENCE_LATENCY_SECONDS.observe(latency)
         logger.error(
             "Inference request failed",
             extra={
@@ -170,8 +187,8 @@ async def infer(request: InferRequest):
 
 @app.get("/metrics")
 async def metrics():
-    # Stub for next step
-    return Response(content="# HELP inference_requests_total Total number of inference requests\n", media_type="text/plain")
+    """Endpoint exposing Prometheus format observability metrics."""
+    return Response(content=generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 @app.post("/admin/toggle-failure")
 async def toggle_failure(fail: bool):

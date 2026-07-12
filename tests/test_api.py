@@ -71,3 +71,21 @@ async def test_circuit_breaker_tripping_and_fallback():
         assert data["response"] == "cached_val"
         assert data["cached"] is True
         assert data["circuit_state"] == "OPEN"
+
+@pytest.mark.asyncio
+async def test_metrics_endpoint():
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        # Perform an inference to increment requests total
+        await ac.post("/infer", json={"prompt": "Tell me how to write a Python decorator."})
+        
+        # Query metrics endpoint
+        resp = await ac.get("/metrics")
+        assert resp.status_code == 200
+        metrics_text = resp.text
+        
+        # Verify prometheus metrics format and values are present
+        assert "inference_requests_total" in metrics_text
+        assert "inference_latency_seconds" in metrics_text
+        assert "cache_hits_total" in metrics_text
+        assert "cache_misses_total" in metrics_text
+
