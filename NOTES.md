@@ -56,8 +56,7 @@
   - `circuit_breaker_trips_total` (Counter): Trip count.
 - Added test verification in `tests/test_api.py::test_metrics_endpoint` to confirm that metrics are populated correctly during operations.
 
-
-
-
-
-
+## Step 8: Load Testing Script
+- Developed an asynchronous load testing client in `scripts/load_test.py`.
+- Consumes a queue of prompts featuring unique queries, near-duplicates (triggering cache hits), and related topics.
+- Orchestrates concurrent HTTPX worker tasks and tracks success rates, throughput (req/sec), and latency distributions (avg, p50, p95, p99 percentiles).
