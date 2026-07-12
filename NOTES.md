@@ -20,4 +20,16 @@
 - Designed a non-blocking execution model: when a batch triggers, it fires a background processing task, freeing the queue worker to immediately start accumulating the next batch (the "dual buffer" concurrent batching requirement).
 - Wrote unit tests in `tests/test_batcher.py` and validated timeout-based triggers, size-based triggers, error propagation, and mid-flight concurrent queueing.
 
+## Step 4: Semantic Caching & Threshold Sweep
+- Implemented `SemanticCache` using `SentenceTransformer('all-MiniLM-L6-v2')` for prompt encoding.
+- Used NumPy to compute cosine similarity against cached representations. Implemented LRU eviction via Python's `OrderedDict` and time-based TTL invalidations.
+- Ran a threshold sweep experiment in `scratch/threshold_sweep.py` comparing a base prompt (`"Tell me how to write a Python decorator."`) against query variations:
+  - **Exact Match**: Similarity = `1.0000` (should cache hit)
+  - **Near-Duplicate** (`"Can you show me how to create a Python decorator?"`): Similarity = `0.9552` (should cache hit)
+  - **Related question** (`"What are Python decorators used for?"`): Similarity = `0.8111` (should cache miss / bypass)
+  - **Unrelated question** (`"What is the capital of France?"`): Similarity = `0.0377` (should cache miss)
+- **Threshold Justification**: Set `CACHE_SIMILARITY_THRESHOLD = 0.93`. This value is strictly higher than the related query score (`0.8111`) and safely below the phrasing variation score (`0.9552`), successfully filtering semantic differences while capturing identical intents.
+- Tested all behaviors in `tests/test_cache.py`.
+
+
 
