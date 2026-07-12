@@ -31,5 +31,12 @@
 - **Threshold Justification**: Set `CACHE_SIMILARITY_THRESHOLD = 0.93`. This value is strictly higher than the related query score (`0.8111`) and safely below the phrasing variation score (`0.9552`), successfully filtering semantic differences while capturing identical intents.
 - Tested all behaviors in `tests/test_cache.py`.
 
+## Step 5: Circuit Breaker
+- Implemented an explicit state machine for the `CircuitBreaker` in `app/breaker.py` supporting `CLOSED`, `OPEN`, and `HALF_OPEN` states.
+- Utilized an `asyncio.Lock` to guarantee atomic state transitions during concurrent request checks.
+- Features consecutive failure threshold tracking to trip from `CLOSED` to `OPEN`, a recovery cooldown timer to transition to `HALF_OPEN`, and request volume throttling in `HALF_OPEN` to verify target recovery.
+- Wrote unit tests in `tests/test_breaker.py` testing consecutive tripping, timeout transitions, and recovery trials.
+
+
 
 
